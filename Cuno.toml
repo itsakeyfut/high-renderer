@@ -5,3 +5,8 @@ cxx-std = "c++23"
 
 [toolchain]
 compiler = "msvc"
+
+[dependencies]
+glfw = "3.5.1"
+glm = "1.0.3"
+vulkan = { version = "1.4", system = true }
