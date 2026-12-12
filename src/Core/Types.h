@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+// UE の int32 / uint8 なとに合わせた、サイズが決まった整数型の別名。
+// Vulkan の構造体や GPU に渡すデータでは、サイズを型名から読めるようにする。
 using int8 = std::int8_t;
 using int16 = std::int16_t;
 using int32 = std::int32_t;
