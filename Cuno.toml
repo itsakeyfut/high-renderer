@@ -1,0 +1,7 @@
+[package]
+name = "high-renderer"
+version = "0.1.0"
+cxx-std = "c++23"
+
+[toolchain]
+compiler = "msvc"
