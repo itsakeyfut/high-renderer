@@ -2,7 +2,6 @@
 
 #include "Core/Types.h"
 
-#include <format>
 #include <string>
 #include <string_view>
 
