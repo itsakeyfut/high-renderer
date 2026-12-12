@@ -28,30 +28,32 @@ std::string CurrentTimestamp() {
 
 std::string_view ToString(LogVerbosity verbosity) {
     switch (verbosity) {
-        case LogVerbosity::Fatal:
-            return "Fatal";
-        case LogVerbosity::Error:
-            return "Error";
-        case LogVerbosity::Warning:
-            return "Warning";
-        case LogVerbosity::Display:
-            return "Display";
-        case LogVerbosity::Log:
-            return "Log";
-        case LogVerbosity::Verbose:
-            return "Verbose";
-        case LogVerbosity::VeryVerbose:
-            return "VeryVerbose";
+    case LogVerbosity::Fatal:
+        return "Fatal";
+    case LogVerbosity::Error:
+        return "Error";
+    case LogVerbosity::Warning:
+        return "Warning";
+    case LogVerbosity::Display:
+        return "Display";
+    case LogVerbosity::Log:
+        return "Log";
+    case LogVerbosity::Verbose:
+        return "Verbose";
+    case LogVerbosity::VeryVerbose:
+        return "VeryVerbose";
     }
     return "Unknown";
 }
 
-std::string FormatLogLine(std::string_view timestamp, const LogCategory& category, LogVerbosity verbosity, std::string_view message) {
+std::string FormatLogLine(std::string_view timestamp, const LogCategory& category,
+                          LogVerbosity verbosity, std::string_view message) {
     // UE と同じく、Log の詳細度では "Log:" を省く
     if (verbosity == LogVerbosity::Log) {
         return std::format("[{}] {}: {}", timestamp, category.GetName(), message);
     }
-    return std::format("[{}] {}: {}: {}", timestamp, category.GetName(), ToString(verbosity), message);
+    return std::format("[{}] {}: {}: {}", timestamp, category.GetName(), ToString(verbosity),
+                       message);
 }
 
 void WriteLog(const LogCategory& category, LogVerbosity verbosity, std::string_view message) {
