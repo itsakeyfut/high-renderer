@@ -5,3 +5,4 @@ target/
 compile_commands.json
 .clang-format
 .clang-tidy
+.vscode
