@@ -52,6 +52,9 @@ void WriteLog(const LogCategory& category, LogVerbosity verbosity, std::string_v
 #define HR_DECLARE_LOG_CATEGORY(name) extern ::Core::LogCategory name
 #define HR_DEFINE_LOG_CATEGORY(name, verbosity)                                                 \
     ::Core::LogCategory name { #name, ::Core::LogVerbosity::verbosity }
+// 1 つの .cpp の中だけで使うカテゴリ
+#define HR_DEFINE_LOG_CATEGORY_STATIC(name, verbosity)                                          \
+    static ::Core::LogCategory name { #name, ::Core::LogVerbosity::verbosity }
 
 // UE_LOG に当たる。書式は std::format と同じで、書式の誤りにはコンパイル時に検出される。
 // 出力しない詳細度のときは、書式の組み立て自体を行わない。
