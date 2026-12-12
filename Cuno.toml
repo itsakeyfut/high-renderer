@@ -10,3 +10,16 @@ compiler = "msvc"
 glfw = "3.5.1"
 glm = "1.0.3"
 vulkan = { version = "1.4", system = true }
+
+# シェーダー: HLSL -> SPIR-V。ステージはディレクトリで決める（shaders/<ステージ>/*.hlsl）。
+# コンピュートシェーダー（shaders/cs/）のルールは、最初のコンピュートシェーダーを作るときに足す
+# （入力が 1 つもないルールは cuno がエラーにするため）。
+[[build.rule]]
+inputs  = ["shaders/vs/*.hlsl"]
+command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/compile-hlsl.ps1", "vs_6_6", "{in}", "{out}", "{depfile}"]
+outputs = ["shaders/{stem}.vs.spv"]
+
+[[build.rule]]
+inputs  = ["shaders/ps/*.hlsl"]
+command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/compile-hlsl.ps1", "ps_6_6", "{in}", "{out}", "{depfile}"]
+outputs = ["shaders/{stem}.ps.spv"]
