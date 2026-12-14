@@ -1,5 +1,6 @@
 #pragma once
 
+#include <format>
 #include <string_view>
 
 // UE の check / verify / ensure に当たるアサート。
