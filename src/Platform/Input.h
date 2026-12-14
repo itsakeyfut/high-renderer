@@ -95,7 +95,7 @@ public:
     bool WasMouseButtonPressed(MouseButton button) const;
 
     double GetCursorX() const { return m_CursorX; }
-    double GetCUrsorY() const { return m_CursorY; }
+    double GetCursorY() const { return m_CursorY; }
     // このフレームでのカーソルの移動量
     double GetCursorDeltaX() const { return m_CursorX - m_PreviousCursorX; }
     double GetCursorDeltaY() const { return m_CursorY - m_PreviousCursorY; }
