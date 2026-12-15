@@ -105,3 +105,30 @@ dxc は `-MD -MF <file>` を付けると、依存ファイルだけを書いて�
 - **期待すること**: 次のどれか。
   - ルールの出力を、実行ファイルの隣にコピーする設定。
   - 生成先のパスをマクロで渡す設定（例: `CUNO_GEN_DIR`）。
+
+### 8. ワークスペースのメンバーの `Cuno.toml` にある知らないキーが、警告なしで無視される
+
+メンバー（`engine/platform/Cuno.toml`）で `[dependencies]` を `[depedencies]` と書き間違えたところ、何の警告も出ずに依存の表ごと無視された。`core` と `glfw` が依存から消え、`Cuno.lock` から `glfw` が外れ（`Removing glfw v3.5.1`）、`#include "Core/Types.h"` が見つからないというコンパイルエラーで初めて気づいた。
+
+```toml
+# engine/platform/Cuno.toml
+[depedencies]          # 書き間違い
+core = { workspace = true }
+glfw = { workspace = true }
+```
+
+```text
+     Locking platform v0.1.0
+    Removing glfw v3.5.1
+   Compiling platform v0.1.0 (msvc 19.52.37032)
+...\engine\platform\include\Platform/Input.h(3): fatal error C1083: include ファイルを開けません。'Core/Types.h'
+error: could not compile `platform`
+```
+
+同じ書き間違いでも、単独のパッケージ（ワークスペースではない）やワークスペースのルートでは、次の警告が出る。ワークスペースのメンバーのときだけ出ない。
+
+```text
+warning: unknown key `depedencies` in Cuno.toml, ignored
+```
+
+- **期待すること**: メンバーの `Cuno.toml` でも、単独のパッケージと同じく知らないキーを警告すること。できれば、近い名前を示すこと（`did you mean [dependencies]?`）。「黙って間違えない」の方針からすると、依存の表のように無視されると影響の大きいキーでは、エラーにしてもよい。
