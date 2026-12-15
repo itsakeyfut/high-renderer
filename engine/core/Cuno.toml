@@ -1,0 +1,6 @@
+[package]
+name = "core"
+version.workspace = true
+cxx-std.workspace = true
+
+[lib]

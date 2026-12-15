@@ -22,7 +22,7 @@ struct WindowDesc {
 // Vulkan で描くので、OpenGL のコンテキストは作らない（GLFW_NO_API）。
 // 入力のイベントは、このウィンドウの InputState に集める。
 class Window {
-public:
+  public:
     // 作れなければ nullptr を返す。Application を作ってから呼ぶ。
     static std::unique_ptr<Window> Create(const WindowDesc& desc);
 
@@ -50,7 +50,7 @@ public:
     // Vulkan のサーフェスを作る時に使う
     GLFWwindow* GetNativeHandle() const { return m_Handle; }
 
-private:
+  private:
     explicit Window(GLFWwindow* handle);
 
     static Window& FromHandle(GLFWwindow* handle);

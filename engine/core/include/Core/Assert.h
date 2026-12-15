@@ -7,9 +7,9 @@
 //
 // - HR_CHECK(expr) / HR_CHECKF(expr, 書式, ...)
 //     「起こるはずがない」ことを確かめる。失敗したら Fatal のログを出して止まる。
-//     NDEBUG（リリース）では式ごと消えるので、式に副作用を書かない。
+//     Shipping（HR_DO_CHECK が 0）では式ごと消えるので、式に副作用を書かない。
 // - HR_VERIFY(expr)
-//     式は常に評価する。NDEBUG でなければ HR_CHECK と同じく確かめる。
+//     式は常に評価する。HR_DO_CHECK が 1 なら HR_CHECK と同じく確かめる。
 //     戻り値を確かめたい関数呼び出しを包むときに使う。
 // - HR_ENSURE(expr)
 //     「起きたらバグだが、止めずに続けられる」ことに使う。式は常に評価し、その値を返す。
@@ -23,7 +23,7 @@ void EnsureFailed(std::string_view expression, const char* file, int line);
 
 } // namespace Core::Detail
 
-#ifndef NDEBUG
+#ifndef HR_DO_CHECK
 #define HR_CHECK(expr)                                                                             \
     do {                                                                                           \
         if (!(expr)) [[unlikely]] {                                                                \

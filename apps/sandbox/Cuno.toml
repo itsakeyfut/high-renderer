@@ -1,0 +1,22 @@
+[package]
+name = "sandbox"
+version.workspace = true
+cxx-std.workspace = true
+
+[dependencies]
+core = { workspace = true }
+platform = { workspace = true }
+
+# シェーダー: HLSL -> SPIR-V。ステージはディレクトリで決める（shaders/<ステージ>/*.hlsl）。
+# ルールはこのパッケージのルートで実行されるので、スクリプトはワークスペースのルートの tools/ を指す。
+# コンピュートシェーダー（shaders/cs/）のルールは、最初のコンピュートシェーダーを作るときに足す
+# （入力が 1 つもないルールは cuno がエラーにするため）。
+[[build.rule]]
+inputs  = ["shaders/vs/*.hlsl"]
+command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "../../tools/compile-hlsl.ps1", "vs_6_6", "{in}", "{out}", "{depfile}"]
+outputs = ["shaders/{stem}.vs.spv"]
+
+[[build.rule]]
+inputs  = ["shaders/ps/*.hlsl"]
+command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "../../tools/compile-hlsl.ps1", "ps_6_6", "{in}", "{out}", "{depfile}"]
+outputs = ["shaders/{stem}.ps.spv"]

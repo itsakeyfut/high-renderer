@@ -1,25 +1,20 @@
-[package]
-name = "high-renderer"
+[workspace]
+members = ["engine/core", "engine/platform", "apps/sandbox"]
+
+[workspace.package]
 version = "0.1.0"
 cxx-std = "c++23"
 
-[toolchain]
+[workspace.toolchain]
 compiler = "msvc"
 
-[dependencies]
+[workspace.build]
+exceptions = false
+rtti = false
+
+[workspace.dependencies]
+core = { path = "engine/core" }
+platform = { path = "engine/platform" }
 glfw = "3.5.1"
 glm = "1.0.3"
 vulkan = { version = "1.4", system = true }
-
-# シェーダー: HLSL -> SPIR-V。ステージはディレクトリで決める（shaders/<ステージ>/*.hlsl）。
-# コンピュートシェーダー（shaders/cs/）のルールは、最初のコンピュートシェーダーを作るときに足す
-# （入力が 1 つもないルールは cuno がエラーにするため）。
-[[build.rule]]
-inputs  = ["shaders/vs/*.hlsl"]
-command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/compile-hlsl.ps1", "vs_6_6", "{in}", "{out}", "{depfile}"]
-outputs = ["shaders/{stem}.vs.spv"]
-
-[[build.rule]]
-inputs  = ["shaders/ps/*.hlsl"]
-command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/compile-hlsl.ps1", "ps_6_6", "{in}", "{out}", "{depfile}"]
-outputs = ["shaders/{stem}.ps.spv"]

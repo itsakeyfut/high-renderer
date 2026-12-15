@@ -77,7 +77,7 @@ enum class MouseButton : uint8 {
 // UE の FInputKeyManager / UPlayerInput のうち、「押されているか」「このフレームで押されたか」を
 // 答える部分に当たる。ウィンドウに依存しないので、イベントを与えればテストできる。
 class InputState {
-public:
+  public:
     // ウィンドウのイベントから呼ぶ
     void OnKey(int32 key, bool pressed);
     void OnMouseButton(int32 button, bool pressed);
@@ -86,9 +86,9 @@ public:
 
     // フレームの最後に呼ぶ。今の状態を「前のフレーム」として残し、フレームごとの量を 0 に戻す
     void EndFrame();
-    
+
     bool IsKeyDown(Key key) const;
-    bool WasKeyPressed(Key key) const; // このフレームで押された
+    bool WasKeyPressed(Key key) const;  // このフレームで押された
     bool WasKeyReleased(Key key) const; // このフレームで押された
 
     bool IsMouseButtonDown(MouseButton button) const;
@@ -102,7 +102,7 @@ public:
     // このフレームでのホイールの回転量（上が正）
     double GetScrollDelta() const { return m_ScrollDelta; }
 
-private:
+  private:
     static constexpr int32 KEY_COUNT = 512; // GLFW_KEY_LAST (348) より大きい
     static constexpr int32 MOUSE_BUTTON_COUNT = 8;
 
