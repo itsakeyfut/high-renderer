@@ -22,7 +22,7 @@
 
 // HR_CHECK / HR_VERIFY で確かめるか。UE の DO_CHECK に当たる
 #if HR_BUILD_SHIPPING
-#define HR_DO_CHECK 0 
+#define HR_DO_CHECK 0
 #else
 #define HR_DO_CHECK 1
 #endif
