@@ -1,0 +1,10 @@
+[package]
+name = "platform"
+version.workspace = true
+cxx-std.workspace = true
+
+[lib]
+
+[dependencies]
+core = { workspace = true }
+glfw = { workspace = true }
