@@ -13,7 +13,9 @@ std::unique_ptr<Window> Window::Create(const WindowDesc& desc) {
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_RESIZABLE, desc.Resizable ? GLFW_TRUE : GLFW_FALSE);
 
-    GLFWwindow* handle = glfwCreateWindow(static_cast<int>(desc.Width), static_cast<int>(desc.Height), desc.Title.c_str(), nullptr, nullptr);
+    GLFWwindow* handle =
+        glfwCreateWindow(static_cast<int>(desc.Width), static_cast<int>(desc.Height),
+                         desc.Title.c_str(), nullptr, nullptr);
     if (handle == nullptr) {
         HR_LOG(LogWindow, Error, "Failed to create a window ({}x{})", desc.Width, desc.Height);
         return nullptr;
@@ -40,7 +42,7 @@ Window::Window(GLFWwindow* handle) : m_Handle(handle) {
     HR_LOG(LogWindow, Log, "Created a window ({}x{})", m_FramebufferWidth, m_FramebufferHeight);
 }
 
-Window::~Window() { glfwDestroyWindow(m_Handle);}
+Window::~Window() { glfwDestroyWindow(m_Handle); }
 
 bool Window::ShouldClose() const { return glfwWindowShouldClose(m_Handle) == GLFW_TRUE; }
 
