@@ -8,6 +8,10 @@ cxx-std = "c++23"
 [workspace.toolchain]
 compiler = "msvc"
 
+[workspace.build]
+exceptions = false
+rtti = false
+
 [workspace.dependencies]
 core = { path = "engine/core" }
 platform = { path = "engine/platform" }
