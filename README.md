@@ -17,6 +17,25 @@ cuno build
 cuno run
 ```
 
+## 構成
+
+UE のモジュールに倣い、層ごとに cuno のワークスペースのメンバー（ライブラリ）に分けている。
+各モジュールからは、依存として書いたモジュールの `include/` だけが見える。
+
+```text
+Cuno.toml           ワークスペースの共通設定と依存の版
+tools/              ビルドで使うスクリプト（シェーダーのコンパイル）
+engine/core/        型、ログ、アサート、時間、ビルド構成
+engine/platform/    ウィンドウと入力（GLFW はこの中だけで使う）
+apps/sandbox/       エンジンの機能を試すアプリ
+```
+
+| cuno のプロファイル | 構成 | 最適化 | HR_CHECK |
+|---|---|---|---|
+| `dev`（既定） | Debug | なし | あり |
+| `release` | Development | あり | あり |
+| （未対応） | Shipping | あり | なし |
+
 ## cuno の改善点
 
 このプロジェクトを cuno で作る中で見つかった、cuno の改善点。どれも cuno 0.6.0（MSVC 19.52、Windows 11）で再現を確かめた。
