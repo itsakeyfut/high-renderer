@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Core/Build.h"
+
+#include <atomic>
 #include <format>
 #include <string_view>
 
@@ -23,7 +26,7 @@ void EnsureFailed(std::string_view expression, const char* file, int line);
 
 } // namespace Core::Detail
 
-#ifndef HR_DO_CHECK
+#if HR_DO_CHECK
 #define HR_CHECK(expr)                                                                             \
     do {                                                                                           \
         if (!(expr)) [[unlikely]] {                                                                \
@@ -44,12 +47,12 @@ void EnsureFailed(std::string_view expression, const char* file, int line);
 #define HR_VERIFY(expr) ((void)(expr))
 #endif
 
-// 呼び出し箇所ごとに static な「報告済み」フラグを持たせるため、ラムダを即時に呼ぶ
+// 呼び出し箇所ごとに static な「報告済み」フラグを持たせるため、ラムダを即時に呼ぶ。
+// フラグは atomic にし、複数のスレッドが同時に失敗しても報告が 1 回だけになるようにする
 #define HR_ENSURE(expr)                                                                            \
     ((expr) || [](const char* file, int line) {                                                    \
-        static bool s_Reported = false;                                                            \
-        if (!s_Reported) {                                                                         \
-            s_Reported = true;                                                                     \
+        static std::atomic<bool> s_Reported{false};                                                \
+        if (!s_Reported.exchange(true, std::memory_order_relaxed)) {                               \
             ::Core::Detail::EnsureFailed(#expr, file, line);                                       \
         }                                                                                          \
         return false;                                                                              \

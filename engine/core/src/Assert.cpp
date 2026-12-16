@@ -34,6 +34,26 @@ static cuno::test::suite tests = [] {
         expect(!HR_ENSURE(1 + 1 == 3));
     });
 
+    test("HR_ENSURE reports a call site only once", [] {
+        // 出力先を足して、Ensure の報告を数える
+        class CountingSink final : public Core::LogSink {
+            public:
+                int Reports = 0;
+                void Write(const Core::LogRecord& record) override {
+                    if (record.Message.starts_with("Ensure failed")) {
+                        ++Reports;
+                    }
+                }
+        };
+        CountingSink sink;
+        Core::AddLogSink(sink);
+        for (int i = 0; i < 3; ++i) {
+            (void)HR_ENSURE(i < 0);
+        }
+        Core::RemoveLogSink(sink);
+        expect(eq(sink.Reports, 1));
+    });
+
     test("HR_ENSURE keeps returning false after the first report", [] {
         int failures = 0;
         for (int i = 0; i < 3; ++i) {
