@@ -1,38 +1,27 @@
-#include "Platform/Input.h"
-
-#include <GLFW/glfw3.h>
+#include "Platform/InputState.h"
 
 namespace Platform {
 
-// Key と MouseButton の値が GLFW と一致していることを確かめる
-static_assert(static_cast<int32>(Key::Space) == GLFW_KEY_SPACE);
-static_assert(static_cast<int32>(Key::Num9) == GLFW_KEY_9);
-static_assert(static_cast<int32>(Key::Z) == GLFW_KEY_Z);
-static_assert(static_cast<int32>(Key::Escape) == GLFW_KEY_ESCAPE);
-static_assert(static_cast<int32>(Key::Tab) == GLFW_KEY_TAB);
-static_assert(static_cast<int32>(Key::F12) == GLFW_KEY_F12);
-static_assert(static_cast<int32>(Key::LeftAlt) == GLFW_KEY_LEFT_ALT);
-static_assert(static_cast<int32>(MouseButton::Middle) == GLFW_MOUSE_BUTTON_MIDDLE);
-
 namespace {
 
-template <typename Array> bool IsInRange(const Array& states, int32 index) {
-    return index >= 0 && index < static_cast<int32>(states.size());
-}
+constexpr std::size_t ToIndex(Key key) { return static_cast<std::size_t>(key); }
+constexpr std::size_t ToIndex(MouseButton button) { return static_cast<std::size_t>(button); }
 
 } // namespace
 
-void InputState::OnKey(int32 key, bool pressed) {
-    // GLFW_KEY_UNKNOWN (-1) など、範囲外のキーは無視する
-    if (IsInRange(m_Keys, key)) {
-        m_Keys[key] = pressed;
+void InputState::OnKey(Key key, bool pressed) {
+    // 変換できなかったキーは無視する
+    if (key == Key::Unknown || key >= Key::Count) {
+        return;
     }
+    m_Keys[ToIndex(key)] = pressed;
 }
 
-void InputState::OnMouseButton(int32 button, bool pressed) {
-    if (IsInRange(m_MouseButtons, button)) {
-        m_MouseButtons[button] = pressed;
+void InputState::OnMouseButton(MouseButton button, bool pressed) {
+    if (button == MouseButton::Unknown || button >= MouseButton::Count) {
+        return;
     }
+    m_MouseButtons[ToIndex(button)] = pressed;
 }
 
 void InputState::OnCursorMoved(double x, double y) {
@@ -56,25 +45,22 @@ void InputState::EndFrame() {
     m_ScrollDelta = 0.0;
 }
 
-bool InputState::IsKeyDown(Key key) const { return m_Keys[static_cast<int32>(key)]; }
+bool InputState::IsKeyDown(Key key) const { return key < Key::Count && m_Keys[ToIndex(key)]; }
 
 bool InputState::WasKeyPressed(Key key) const {
-    const auto index = static_cast<int32>(key);
-    return m_Keys[index] && !m_PreviousKeys[index];
+    return IsKeyDown(key) && !m_PreviousKeys[ToIndex(key)];
 }
 
 bool InputState::WasKeyReleased(Key key) const {
-    const auto index = static_cast<int32>(key);
-    return !m_Keys[index] && m_PreviousKeys[index];
+    return key < Key::Count && !m_Keys[ToIndex(key)] && m_PreviousKeys[ToIndex(key)];
 }
 
 bool InputState::IsMouseButtonDown(MouseButton button) const {
-    return m_MouseButtons[static_cast<int32>(button)];
+    return button < MouseButton::Count && m_MouseButtons[ToIndex(button)];
 }
 
 bool InputState::WasMouseButtonPressed(MouseButton button) const {
-    const auto index = static_cast<int32>(button);
-    return m_MouseButtons[index] && !m_PreviousMouseButtons[index];
+    return IsMouseButtonDown(button) && !m_PreviousMouseButtons[ToIndex(button)];
 }
 
 } // namespace Platform
@@ -90,7 +76,7 @@ static cuno::test::suite tests = [] {
 
     test("key is pressed only in the frame it goes down", [] {
         InputState input;
-        input.OnKey(static_cast<int32>(Key::W), true);
+        input.OnKey(Key::W, true);
         expect(input.IsKeyDown(Key::W));
         expect(input.WasKeyPressed(Key::W));
 
@@ -102,9 +88,9 @@ static cuno::test::suite tests = [] {
 
     test("key is released only in the frame it goes up", [] {
         InputState input;
-        input.OnKey(static_cast<int32>(Key::Space), true);
+        input.OnKey(Key::Space, true);
         input.EndFrame();
-        input.OnKey(static_cast<int32>(Key::Space), false);
+        input.OnKey(Key::Space, false);
         expect(!input.IsKeyDown(Key::Space));
         expect(input.WasKeyReleased(Key::Space));
 
@@ -112,17 +98,17 @@ static cuno::test::suite tests = [] {
         expect(!input.WasKeyReleased(Key::Space));
     });
 
-    test("unknown and out-of-range keys are ignored", [] {
+    test("unknown keys and buttons are ignored", [] {
         InputState input;
-        input.OnKey(-1, true);   // GLFW_KEY_UNKNOWN
-        input.OnKey(9999, true); // 範囲外
-        input.OnMouseButton(42, true);
-        expect(!input.IsKeyDown(Key::A));
+        input.OnKey(Key::Unknown, true);
+        input.OnMouseButton(MouseButton::Unknown, true);
+        expect(!input.IsKeyDown(Key::Unknown));
+        expect(!input.IsMouseButtonDown(MouseButton::Unknown));
     });
 
     test("mouse button press is edge-triggered", [] {
         InputState input;
-        input.OnMouseButton(static_cast<int32>(MouseButton::Right), true);
+        input.OnMouseButton(MouseButton::Right, true);
         expect(input.WasMouseButtonPressed(MouseButton::Right));
         input.EndFrame();
         expect(input.IsMouseButtonDown(MouseButton::Right));

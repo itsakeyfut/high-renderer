@@ -1,7 +1,7 @@
 #include "Core/Log.h"
 #include "Core/Timer.h"
 #include "Platform/Application.h"
-#include "Platform/Input.h"
+#include "Platform/InputState.h"
 #include "Platform/Window.h"
 
 #include <format>
@@ -11,10 +11,14 @@ HR_DEFINE_LOG_CATEGORY_STATIC(LogApp, Log);
 int main() {
     Platform::Application application;
 
+    // ウィンドウのイベントを入力の状態に集める。ハンドラはウィンドウより長く生きる必要があるので、先に作る
+    Platform::InputState input;
+
     const std::unique_ptr<Platform::Window> window = Platform::Window::Create({});
     if (window == nullptr) {
         return 1;
     }
+    window->SetMessageHandler(&input);
 
     Core::Stopwatch frameTimer;
     Core::Stopwatch titleTimer;
@@ -24,7 +28,6 @@ int main() {
         application.PumpMessages();
         const double deltaSeconds = frameTimer.Restart();
 
-        const Platform::InputState& input = window->GetInput();
         if (input.WasKeyPressed(Platform::Key::Escape)) {
             window->RequestClose();
         }
@@ -46,7 +49,7 @@ int main() {
             framesSinceTitleUpdate = 0;
         }
 
-        window->GetInput().EndFrame();
+        input.EndFrame();
     }
 
     return 0;

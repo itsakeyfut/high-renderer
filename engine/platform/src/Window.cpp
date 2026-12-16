@@ -1,9 +1,18 @@
+
 #include "Platform/Window.h"
 
 #include "Core/Assert.h"
 #include "Core/Log.h"
+#include "GlfwKeys.h"
+#include "Platform/MessageHandler.h"
+
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <Windows.h>
 
 #include <GLFW/glfw3.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
 
 HR_DEFINE_LOG_CATEGORY_STATIC(LogWindow, Log);
 
@@ -46,7 +55,7 @@ Window::~Window() { glfwDestroyWindow(m_Handle); }
 
 bool Window::ShouldClose() const { return glfwWindowShouldClose(m_Handle) == GLFW_TRUE; }
 
-void Window::RequestClose() { return glfwSetWindowShouldClose(m_Handle, GLFW_TRUE); }
+void Window::RequestClose() { glfwSetWindowShouldClose(m_Handle, GLFW_TRUE); }
 
 void Window::SetTitle(std::string_view title) {
     // glfwSetWindowTitle は NUL 終端の文字列を受け取る
@@ -60,6 +69,13 @@ bool Window::ConsumeResized() {
     return resized;
 }
 
+NativeWindowHandle Window::GetNativeHandle() const {
+    return NativeWindowHandle{
+        .Instance = GetModuleHandleW(nullptr),
+        .Window = glfwGetWin32Window(m_Handle),
+    };
+}
+
 Window& Window::FromHandle(GLFWwindow* handle) {
     auto* window = static_cast<Window*>(glfwGetWindowUserPointer(handle));
     HR_CHECK(window != nullptr);
@@ -71,26 +87,40 @@ void Window::OnFramebufferSize(GLFWwindow* handle, int width, int height) {
     window.m_FramebufferWidth = static_cast<uint32>(width);
     window.m_FramebufferHeight = static_cast<uint32>(height);
     window.m_Resized = true;
+    if (window.m_Handler != nullptr) {
+        window.m_Handler->OnFramebufferResized(window.m_FramebufferWidth,
+                                               window.m_FramebufferHeight);
+    }
 }
 
 void Window::OnKey(GLFWwindow* handle, int key, int /*scancode*/, int action, int /*mods*/) {
     // GLFW_REPEAT（押しっぱなしの繰り返し）は、押されている状態を変えない
-    if (action == GLFW_REPEAT) {
+    Window& window = FromHandle(handle);
+    if (action == GLFW_REPEAT || window.m_Handler == nullptr) {
         return;
     }
-    FromHandle(handle).m_Input.OnKey(key, action == GLFW_PRESS);
+    window.m_Handler->OnKey(Glfw::TranslateKey(key), action == GLFW_PRESS);
 }
 
 void Window::OnMouseButton(GLFWwindow* handle, int button, int action, int /*mods*/) {
-    FromHandle(handle).m_Input.OnMouseButton(button, action == GLFW_PRESS);
+    Window& window = FromHandle(handle);
+    if (window.m_Handler != nullptr) {
+        window.m_Handler->OnMouseButton(Glfw::TranslateMouseButton(button), action == GLFW_PRESS);
+    }
 }
 
 void Window::OnCursorPos(GLFWwindow* handle, double x, double y) {
-    FromHandle(handle).m_Input.OnCursorMoved(x, y);
+    Window& window = FromHandle(handle);
+    if (window.m_Handler != nullptr) {
+        window.m_Handler->OnCursorMoved(x, y);
+    }
 }
 
 void Window::OnScroll(GLFWwindow* handle, double /*offsetX*/, double offsetY) {
-    FromHandle(handle).m_Input.OnScroll(offsetY);
+    Window& window = FromHandle(handle);
+    if (window.m_Handler != nullptr) {
+        window.m_Handler->OnScroll(offsetY);
+    }
 }
 
 } // namespace Platform
