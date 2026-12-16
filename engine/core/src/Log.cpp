@@ -1,9 +1,11 @@
 #include "Core/Log.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
+#include <vector>
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -15,8 +17,40 @@ namespace Core {
 
 namespace {
 
-// 複数のスレッドから書いても、行が混ざらないようにする
-std::mutex g_LogMutex;
+// 標準エラー出力
+class ConsoleLogSink final : public LogSink {
+  public:
+    void Write(const LogRecord& record) override {
+        std::fwrite(record.Line.data(), 1, record.Line.size(), stderr);
+        std::fputc('\n', stderr);
+    }
+};
+
+// Visual Studio の出力ウィンドウ
+class DebuggerLogSink final : public LogSink {
+  public:
+    void Write(const LogRecord& record) override {
+        const std::string line = std::string(record.Line) + '\n';
+        OutputDebugStringA(line.c_str());
+    }
+};
+
+// 出力先の一覧。静的な初期化の途中でログを書いても使えるよう、関数の中の static にする
+struct SinkRegistry {
+    std::mutex Mutex;
+    std::vector<LogSink*> Sinks;
+
+    SinkRegistry() {
+        static ConsoleLogSink s_Console;
+        static DebuggerLogSink s_Debugger;
+        Sinks = {&s_Console, &s_Debugger};
+    }
+};
+
+SinkRegistry& GetSinkRegistry() {
+    static SinkRegistry s_Registry;
+    return s_Registry;
+}
 
 std::string CurrentTimestamp() {
     const auto now = std::chrono::current_zone()->to_local(std::chrono::system_clock::now());
@@ -25,6 +59,18 @@ std::string CurrentTimestamp() {
 }
 
 } // namespace
+
+void AddLogSink(LogSink& sink) {
+    SinkRegistry& registry = GetSinkRegistry();
+    std::scoped_lock lock(registry.Mutex);
+    registry.Sinks.push_back(&sink);
+}
+
+void RemoveLogSink(LogSink& sink) {
+    SinkRegistry& registry = GetSinkRegistry();
+    std::scoped_lock lock(registry.Mutex);
+    std::erase(registry.Sinks, &sink);
+}
 
 std::string_view ToString(LogVerbosity verbosity) {
     switch (verbosity) {
@@ -58,18 +104,21 @@ std::string FormatLogLine(std::string_view timestamp, const LogCategory& categor
 
 void WriteLog(const LogCategory& category, LogVerbosity verbosity, std::string_view message) {
     const std::string line = FormatLogLine(CurrentTimestamp(), category, verbosity, message);
+    const LogRecord record{category, verbosity, message, line};
     {
-        std::scoped_lock lock(g_LogMutex);
-        std::fputs(line.c_str(), stderr);
-        std::fputc('\n', stderr);
-        // Visual Studio の出力ウィンドウにも出す
-        OutputDebugStringA((line + '\n').c_str());
+        // 複数のスレッドから書いても、行が混ざらないようにする
+        SinkRegistry& registry = GetSinkRegistry();
+        std::scoped_lock lock(registry.Mutex);
+        for (LogSink* sink : registry.Sinks) {
+            sink->Write(record);
+        }
     }
 
     if (verbosity == LogVerbosity::Fatal) {
         if (IsDebuggerPresent()) {
             __debugbreak();
         }
+        std::abort();
     }
 }
 
@@ -77,6 +126,18 @@ void WriteLog(const LogCategory& category, LogVerbosity verbosity, std::string_v
 
 #ifdef CUNO_TEST
 #include <cuno/test.hpp>
+
+namespace {
+
+// 受け取ったログの本文を残す出力先
+class CaptureLogSink final : public Core::LogSink {
+  public:
+    std::vector<std::string> Messages;
+
+    void Write(const Core::LogRecord& record) override { Messages.emplace_back(record.Message); }
+};
+
+} // namespace
 
 static cuno::test::suite tests = [] {
     using namespace cuno::test;
@@ -119,6 +180,18 @@ static cuno::test::suite tests = [] {
         };
         HR_LOG(category, Verbose, "{}", countFormat());
         expect(eq(formatted, 0));
+    });
+
+    test("added sink receives messages until it is removed", [] {
+        LogCategory category{"LogTest", LogVerbosity::Log};
+        CaptureLogSink sink;
+        Core::AddLogSink(sink);
+        HR_LOG(category, Warning, "first {}", 1);
+        Core::RemoveLogSink(sink);
+        HR_LOG(category, Warning, "second");
+
+        require(eq(sink.Messages.size(), std::size_t{1}));
+        expect(eq(sink.Messages[0], std::string("first 1")));
     });
 };
 #endif
