@@ -37,13 +37,13 @@ static cuno::test::suite tests = [] {
     test("HR_ENSURE reports a call site only once", [] {
         // 出力先を足して、Ensure の報告を数える
         class CountingSink final : public Core::LogSink {
-            public:
-                int Reports = 0;
-                void Write(const Core::LogRecord& record) override {
-                    if (record.Message.starts_with("Ensure failed")) {
-                        ++Reports;
-                    }
+          public:
+            int Reports = 0;
+            void Write(const Core::LogRecord& record) override {
+                if (record.Message.starts_with("Ensure failed")) {
+                    ++Reports;
                 }
+            }
         };
         CountingSink sink;
         Core::AddLogSink(sink);

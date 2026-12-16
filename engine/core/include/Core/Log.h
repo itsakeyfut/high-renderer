@@ -24,7 +24,7 @@ enum class LogVerbosity : uint8 {
 // カテゴリごとに、どの詳細度まで出力するかを決められる。
 // 詳細度は、ほかのスレッドがログを書いている最中に変えても競合しないよう atomic にする。
 class LogCategory {
-public:
+  public:
     constexpr LogCategory(std::string_view name, LogVerbosity verbosity)
         : m_Name(name), m_Verbosity(verbosity) {}
 
@@ -40,7 +40,7 @@ public:
     // verbosity の重要度が、カテゴリに設定した詳細度以上なら true
     bool IsEnabled(LogVerbosity verbosity) const { return verbosity <= GetVerbosity(); }
 
-private:
+  private:
     std::string_view m_Name;
     std::atomic<LogVerbosity> m_Verbosity;
 };
@@ -57,7 +57,7 @@ struct LogRecord {
 // 標準エラー出力とデバッガーの出力ウィンドウは最初から登録されている。
 // ファイルやエディタのログウィンドウなどは、これを実装して AddLogSink で足す。
 class LogSink {
-public:
+  public:
     LogSink() = default;
     virtual ~LogSink() = default;
 
